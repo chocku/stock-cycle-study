@@ -42,7 +42,7 @@ td.na,.na{background:rgba(229,161,0,.30)}td.part,.part{background:rgba(229,161,0
 <body>
 <main>
 <h1>Stock cycle study</h1>
-<div class="mut">Version 12 draft · weekly TradingView data · recent stocks run to the week of Dec 7, 2026; older cycles load from the price file, or your TradingView connector if it is missing · for study, not advice</div>
+<div class="mut">Version 13 draft · weekly prices: Yahoo Finance for older cycles, TradingView for the three recent stocks, which run to the week of Dec 7, 2026 · for study, not advice</div>
 <nav><button data-tab="Learn" class="on">Learn: start here</button><button data-tab="Charts">Charts</button><button data-tab="Summary">Summary</button></nav>
 <div id="tabCharts" hidden>
 <div class="row" id="filters"><label class="mut" for="fTheme">Show stocks with theme</label><select id="fTheme"></select><label class="mut" for="fStock">Stock</label><select id="fStock"></select><label class="mut" for="fSector">Sector / industry</label><select id="fSector"></select><label class="mut" for="fStyle">Style</label><select id="fStyle"></select><span class="mut" id="count"></span></div>
@@ -299,7 +299,8 @@ box.append(el('div','From the start of the advance to the top: the sector fund '
 box.append(el('div','The dashed line in the relative strength panel is '+name+' against SPY.','mut'))}
 async function load(k){const d=D[k],L=$('load');const say=(msg,retry)=>{if(cur!==k)return;L.replaceChildren(el('div',msg));if(retry){const b=el('button','Try again');b.onclick=()=>load(k);L.append(b)}};
 if(d.busy)return;d.busy=true;say('Loading price history from your TradingView connector. Allow access if asked.');
-try{const have=local(d);if(have){build(d,...have);if(cur===k){reset();render()}return}
+try{if(window.PX&&d.sym.endsWith(':ROKU')&&!PX().ROKU){say('No price chart: Fox bought Roku in November 2026, the shares stopped trading, and the price file has no history for them.');return}
+const have=local(d);if(have){build(d,...have);if(cur===k){reset();render()}return}
 const mcp=window.claude?await window.claude.use('mcp'):null;
 if(!mcp){say('Older cycles load live from TradingView, so they work only when this app is opened in Claude. The three recent stocks work anywhere.');return}
 const start=new Date(Date.parse(d.from)-370*864e5).toISOString().slice(0,10);
@@ -334,7 +335,7 @@ function compare(){const tb=el('table'),row=(c,tag)=>{const r=el('tr');c.forEach
 row(['Style','Charts','Typical weeks in top (Stage 3)','Typical weeks in decline (Stage 4)','Declines measured','Typical fall from top area','Weeks to the low'],'th');
 STYLES.forEach(s=>{const ks=Object.keys(D).filter(k=>D[k].style===s),L=ks.map(k=>lengths(D[k])),m=ks.map(k=>MT[k]).filter(Boolean),w=n=>{const v=med(L.map(o=>o[n]).filter(x=>x!=null));return v==null?'–':Math.round(v)};
 row([s,ks.length,w(3),w(4),m.length+' of '+ks.length,m.length?Math.round(med(m.map(x=>x[0]))*100)+'%':'–',m.length?Math.round(med(m.map(x=>x[1]))):'–'],'td')});
-const box=el('div',null,'scroll');box.append(tb);$('cmp').replaceChildren(box,el('div','Middle value (median) for each group. Week counts come from the listed draft stage dates. The fall figures fill in as you open charts.','mut'))}
+const box=el('div',null,'scroll');box.append(tb);$('cmp').replaceChildren(box,el('div','Middle value (median) for each group. Week counts come from the listed draft stage dates. Fall figures use every chart with price data, measured over the listed stage dates.','mut'))}
 function library(){const t=$('fTheme').value,L=$('lib');L.replaceChildren();
 const keys=Object.keys(D).filter(k=>match(k)).sort();
 keys.forEach(k=>{const b=el('button',k+' · '+D[k].short,k===cur?'on':'');b.onclick=()=>{cur=k;reset();render()};L.append(b)});
