@@ -42,7 +42,7 @@ td.na,.na{background:rgba(229,161,0,.30)}td.part,.part{background:rgba(229,161,0
 <body>
 <main>
 <h1>Stock cycle study</h1>
-<div class="mut">Version 11 draft · weekly TradingView data · recent stocks run to the week of Dec 7, 2026; older cycles load from your TradingView connector · for study, not advice</div>
+<div class="mut">Version 12 draft · weekly TradingView data · recent stocks run to the week of Dec 7, 2026; older cycles load from the price file, or your TradingView connector if it is missing · for study, not advice</div>
 <nav><button data-tab="Learn" class="on">Learn: start here</button><button data-tab="Charts">Charts</button><button data-tab="Summary">Summary</button></nav>
 <div id="tabCharts" hidden>
 <div class="row" id="filters"><label class="mut" for="fTheme">Show stocks with theme</label><select id="fTheme"></select><label class="mut" for="fStock">Stock</label><select id="fStock"></select><label class="mut" for="fSector">Sector / industry</label><select id="fSector"></select><label class="mut" for="fStyle">Style</label><select id="fStyle"></select><span class="mut" id="count"></span></div>
@@ -178,6 +178,7 @@ td.na,.na{background:rgba(229,161,0,.30)}td.part,.part{background:rgba(229,161,0
 <p>The library is mostly big movers, so it makes success look common. Many breakouts fail, and failed examples are still to be added. Stage dates are drafts, news notes are not all checked, and nothing here is advice.</p>
 </div>
 </main>
+<script src="data.js"></script>
 <script>
 const S=s=>s.trim().split(/\s+/).map(Number);
 const D={
@@ -274,9 +275,19 @@ Object.assign(D,{"AAPL 2019–23":{"short":"Apple","name":"Apple","hist":true,"i
 const STYLE={"AAOI": "Cyclical", "NVDA": "Momentum blow-off", "PLTR": "Momentum blow-off", "AAPL 2003–09": "Steady compounder", "AAPL 2009–12": "Steady compounder", "AMZN 2009–11": "Steady compounder", "NVDA 2015–18": "Momentum blow-off", "NFLX 2009–11": "Momentum blow-off", "TSLA 2012–14": "Momentum blow-off", "TSLA 2019–22": "Momentum blow-off", "PTON 2019–22": "Momentum blow-off", "ZM 2019–22": "Momentum blow-off", "AAOI 2016–18": "Momentum blow-off", "MU 2016–18": "Cyclical", "AMD 2016–18": "Turnaround or reset", "FCX 2009–11": "Cyclical", "CLF 2006–09": "Cyclical", "NFLX 2022–25": "Turnaround or reset", "CVNA 2022–25": "Turnaround or reset", "GME 2020–21": "Momentum blow-off", "UPST 2021–22": "Momentum blow-off", "FSLR 2007–09": "Cyclical", "TLRY 2018–19": "Momentum blow-off"};Object.keys(STYLE).forEach(k=>D[k].style=STYLE[k]);
 const SEC={"AMD": ["Technology", "Semiconductors"], "AVGO": ["Technology", "Semiconductors"], "MU": ["Technology", "Semiconductors"], "NVDA": ["Technology", "Semiconductors"], "AAOI": ["Technology", "Optical and networking"], "ADBE": ["Technology", "Software"], "CRM": ["Technology", "Software"], "DOCU": ["Technology", "Software"], "MSFT": ["Technology", "Software"], "MSTR": ["Technology", "Software"], "PLTR": ["Technology", "Software"], "SHOP": ["Technology", "Software"], "SNOW": ["Technology", "Software"], "ZM": ["Technology", "Software"], "AAPL": ["Technology", "Computer hardware"], "SMCI": ["Technology", "Computer hardware"], "ENPH": ["Technology", "Solar"], "FSLR": ["Technology", "Solar"], "SEDG": ["Technology", "Solar"], "AMZN": ["Consumer Discretionary", "Internet retail"], "TSLA": ["Consumer Discretionary", "Automobiles and auto retail"], "CVNA": ["Consumer Discretionary", "Automobiles and auto retail"], "GME": ["Consumer Discretionary", "Retail"], "HD": ["Consumer Discretionary", "Retail"], "LOW": ["Consumer Discretionary", "Retail"], "LULU": ["Consumer Discretionary", "Apparel"], "NKE": ["Consumer Discretionary", "Apparel"], "ABNB": ["Consumer Discretionary", "Travel platforms"], "PTON": ["Consumer Discretionary", "Leisure products"], "COST": ["Consumer Staples", "Retail staples"], "WMT": ["Consumer Staples", "Retail staples"], "CELH": ["Consumer Staples", "Beverages"], "ELF": ["Consumer Staples", "Personal care"], "GOOGL": ["Communication Services", "Internet media"], "META": ["Communication Services", "Internet media"], "DIS": ["Communication Services", "Entertainment and streaming"], "NFLX": ["Communication Services", "Entertainment and streaming"], "ROKU": ["Communication Services", "Entertainment and streaming"], "SPOT": ["Communication Services", "Entertainment and streaming"], "LLY": ["Health Care", "Pharma and biotech"], "MRNA": ["Health Care", "Pharma and biotech"], "UNH": ["Health Care", "Health insurance"], "TLRY": ["Health Care", "Cannabis"], "GS": ["Financials", "Banks and brokers"], "JPM": ["Financials", "Banks and brokers"], "PYPL": ["Financials", "Payments"], "XYZ": ["Financials", "Payments"], "COIN": ["Financials", "Crypto exchange"], "UPST": ["Financials", "Consumer lending"], "BA": ["Industrials", "Aerospace"], "CAT": ["Industrials", "Machinery"], "DE": ["Industrials", "Machinery"], "UBER": ["Industrials", "Ride sharing"], "OXY": ["Energy", "Oil and gas"], "XOM": ["Energy", "Oil and gas"], "CLF": ["Materials", "Metals and mining"], "FCX": ["Materials", "Metals and mining"]},ETF={"Technology": "AMEX:XLK", "Consumer Discretionary": "AMEX:XLY", "Consumer Staples": "AMEX:XLP", "Communication Services": "AMEX:XLC", "Health Care": "AMEX:XLV", "Financials": "AMEX:XLF", "Industrials": "AMEX:XLI", "Energy": "AMEX:XLE", "Materials": "AMEX:XLB", "Semiconductors": "NASDAQ:SMH", "Solar": "AMEX:TAN"};Object.keys(D).forEach(k=>{const x=SEC[k.split(' ')[0]];D[k].sector=x[0];D[k].industry=x[1];D[k].etf=ETF[x[1]]||ETF[x[0]]});
 function use(){const d=D[cur];if(d.c){N=d.c.length;W=d.W;SPY=d.spy}}
+const PX=()=>window.PX||{};
+function slice(sym,from,to){const x=PX()[sym];if(!x)return null;const a=Date.parse(from)/1000,b=to?Date.parse(to)/1000+86399:Infinity,ix=[];x.t.forEach((t,i)=>{if(t>=a&&t<=b)ix.push(i)});if(ix.length<30)return null;const o={};['t','o','h','l','c','v'].forEach(k=>o[k]=ix.map(i=>x[k][i]));return o}
+function local(d){const start=new Date(Date.parse(d.from)-370*864e5).toISOString().slice(0,10),s=slice(d.sym.split(':')[1],start,d.to),m=slice('SPY','2001-01-01');return s&&m?[s,m]:null}
+function build(d,s,m){const t=s.t.map(x=>x*1000),r=x=>Math.round(x*10000)/10000,week=x=>Math.floor((x/864e5+3)/7),mk=new Map(m.t.map((x,i)=>[week(x*1000),m.c[i]]));
+let last=m.c[0];d.spy=t.map(x=>{const v=mk.get(week(x));if(v!=null)last=v;return r(last)});
+d.t=t;d.o=s.o.map(r);d.h=s.h.map(r);d.l=s.l.map(r);d.c=s.c.map(r);d.v=s.v.map(v=>Math.round(v/1e5)/10);
+const at=x=>{const i=t.findIndex(y=>y>=Date.parse(x));return i<0?t.length-1:i};
+d.W=at(d.from);d.s2=at(d.s2d);
+d.stages=d.stageDates.map(([x,n],j)=>[Math.max(d.W,at(x)),j<d.stageDates.length-1?at(d.stageDates[j+1][0])-1:t.length-1,n]).filter(a=>a[1]>=a[0]);
+}
 let spyP=null;const SECF={};const weekOf=x=>Math.floor((x/864e5+3)/7);
 function sectorSeries(d){const f=SECF[d.etf];if(!f||!d.c)return null;return d.c.map((_,i)=>{const v=f.get(weekOf(d.t[i]));return v==null?null:v})}
-async function loadSector(etf,msg){if(SECF[etf])return true;const key='cycle-etf-'+etf;let x=null;try{x=JSON.parse(localStorage.getItem(key))}catch(e){}
+async function loadSector(etf,msg){if(SECF[etf])return true;const key='cycle-etf-'+etf;let x=PX()[etf.split(':')[1]]||null;try{x=x||JSON.parse(localStorage.getItem(key))}catch(e){}
 try{if(!x||!x.c){const mcp=window.claude?await window.claude.use('mcp'):null;if(!mcp){msg('The sector comparison loads from TradingView, so it works only when this app is opened in Claude.');return false}
 const r=await mcp.callTool('Tradingview MCP','mcp-tv-get-ohlcv',{symbol:etf,interval:'1W',date_from:'2001-06-01',count:2000,format:'columns'},{cache:{staleTime:6048e5,gcTime:6048e5}});const b=r.payload&&r.payload.bars;if(!b||!b.c||!b.c.length)throw{code:'no_data'};x={t:b.t,c:b.c};try{localStorage.setItem(key,JSON.stringify(x))}catch(e){}}
 SECF[etf]=new Map(x.t.map((t,i)=>[weekOf(t*1000),x.c[i]]));return true}catch(e){msg('Could not load the sector fund'+(e&&e.code?' ('+e.code+')':'')+'. TradingView may not be connected, or the daily request limit is used up.');return false}}
@@ -288,19 +299,15 @@ box.append(el('div','From the start of the advance to the top: the sector fund '
 box.append(el('div','The dashed line in the relative strength panel is '+name+' against SPY.','mut'))}
 async function load(k){const d=D[k],L=$('load');const say=(msg,retry)=>{if(cur!==k)return;L.replaceChildren(el('div',msg));if(retry){const b=el('button','Try again');b.onclick=()=>load(k);L.append(b)}};
 if(d.busy)return;d.busy=true;say('Loading price history from your TradingView connector. Allow access if asked.');
-try{const mcp=window.claude?await window.claude.use('mcp'):null;
+try{const have=local(d);if(have){build(d,...have);if(cur===k){reset();render()}return}
+const mcp=window.claude?await window.claude.use('mcp'):null;
 if(!mcp){say('Older cycles load live from TradingView, so they work only when this app is opened in Claude. The three recent stocks work anywhere.');return}
 const start=new Date(Date.parse(d.from)-370*864e5).toISOString().slice(0,10);
 const call=async(sym,extra)=>{const r=await mcp.callTool('Tradingview MCP','mcp-tv-get-ohlcv',Object.assign({symbol:sym,interval:'1W',format:'columns'},extra),{cache:{staleTime:6048e5,gcTime:6048e5}});const b=r.payload&&r.payload.bars;if(!b||!Array.isArray(b.c)||b.c.length<30)throw{code:'no_data'};return b};
 const kept=(key,fn)=>{try{const x=JSON.parse(localStorage.getItem(key));if(x&&x.c)return x}catch(e){}return fn().then(b=>{const x={t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v};try{localStorage.setItem(key,JSON.stringify(x))}catch(e){}return x})};
 if(!spyP){spyP=Promise.resolve(kept('cycle-spy-v1',()=>call('AMEX:SPY',{date_from:'2001-06-01',count:2000})));spyP.catch(()=>{spyP=null})}
 const[s,m]=await Promise.all([Promise.resolve(kept('cycle-px-'+d.sym+'-'+start+'-'+d.to,()=>call(d.sym,{date_from:start,date_to:d.to,count:800}))),spyP]);
-const t=s.t.map(x=>x*1000),r=x=>Math.round(x*10000)/10000,week=x=>Math.floor((x/864e5+3)/7),mk=new Map(m.t.map((x,i)=>[week(x*1000),m.c[i]]));
-let last=m.c[0];d.spy=t.map(x=>{const v=mk.get(week(x));if(v!=null)last=v;return r(last)});
-d.t=t;d.o=s.o.map(r);d.h=s.h.map(r);d.l=s.l.map(r);d.c=s.c.map(r);d.v=s.v.map(v=>Math.round(v/1e5)/10);
-const at=x=>{const i=t.findIndex(y=>y>=Date.parse(x));return i<0?t.length-1:i};
-d.W=at(d.from);d.s2=at(d.s2d);
-d.stages=d.stageDates.map(([x,n],j)=>[Math.max(d.W,at(x)),j<d.stageDates.length-1?at(d.stageDates[j+1][0])-1:t.length-1,n]).filter(a=>a[1]>=a[0]);
+build(d,s,m);
 if(cur===k){reset();render()}
 }catch(e){const c=e&&e.code;say(c==='needs_reauth'||c==='server_not_connected'?'TradingView is not connected. Connect it in your claude.ai connector settings, then try again.':c==='approval_required'||c==='not_in_manifest'||c==='consent_required'?'Access to TradingView was not allowed, so this chart cannot load.':c==='selection_required'?'You have more than one TradingView connector. Choose one when asked, then try again.':c==='no_data'?'TradingView returned no price history for this stock and period.':'Could not load price history'+(c?' ('+c+')':'')+'. If you have opened many charts today, TradingView\'s daily limit may be reached; try again later.',true)}
 finally{d.busy=false}}
@@ -466,7 +473,8 @@ function go(k){$('fTheme').value='';$('fStyle').value='';$('fSector').value='';c
 const link=(txt,fn)=>{const b=el('button',txt,'lnk');b.onclick=fn;return b};
 function grid(box,title,head,rows,note){box.append(el('h3',title));const w=el('div',null,'scroll'),tb=el('table'),r=el('tr');head.forEach(x=>r.append(el('th',x)));tb.append(r);
 rows.forEach(row=>{const tr=el('tr');row.forEach(v=>{const td=el('td');if(Array.isArray(v))v.forEach(n=>td.append(n));else if(v&&v.nodeType)td.append(v);else td.textContent=v;tr.append(td)});tb.append(tr)});w.append(tb);box.append(w);if(note)box.append(el('div',note,'mut'))}
-function summary(){const K=Object.keys(D).sort(),by={};K.forEach(k=>(by[ticker(k)]=by[ticker(k)]||[]).push(k));
+function fillFromFile(){if(!window.PX)return;const keep=cur,w=W,n=N,sp=SPY;Object.keys(D).forEach(k=>{const d=D[k];if(!d.c){const x=local(d);if(!x)return;build(d,...x)}cur=k;W=d.W;N=d.c.length;measure(d)});cur=keep;W=w;N=n;SPY=sp}
+function summary(){fillFromFile();const K=Object.keys(D).sort(),by={};K.forEach(k=>(by[ticker(k)]=by[ticker(k)]||[]).push(k));
 const tk=Object.keys(by).sort(),multi=tk.filter(t=>by[t].length>1),used=TAGS.filter(t=>K.some(k=>themes(k).includes(t)));
 $('tiles').replaceChildren(...[[K.length,'chart setups'],[tk.length,'different stocks'],[multi.length,'stocks with 2 or more cycles'],[used.length,'themes in use'],[K.filter(k=>D[k].out!=='Winner').length,'weak or failed advances']].map(([n,l])=>{const d=el('div');d.append(el('b',n),el('span',l,'mut'));return d}));
 const S=$('sum');S.replaceChildren();

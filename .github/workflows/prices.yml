@@ -1,0 +1,24 @@
+name: Download prices
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scripts/**", ".github/workflows/prices.yml"]
+permissions:
+  contents: write
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance
+      - run: python scripts/fetch_prices.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js prices-report.txt
+          git diff --cached --quiet || git commit -m "Update price data"
+          git push
